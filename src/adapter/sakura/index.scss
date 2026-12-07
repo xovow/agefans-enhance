@@ -1,0 +1,29 @@
+.sakura {
+  // 继续使用站点提供的 16:9 容器；不改变其布局或选集区。
+  .player_video.sakura-enhance-active {
+    > .MacPlayer,
+    > #fd_tips {
+      visibility: hidden;
+    }
+
+    > #k-player-wrapper:not(.k-player-widescreen) {
+      position: absolute;
+      inset: 0;
+    }
+
+    > #k-player-wrapper.k-player-widescreen {
+      z-index: 2147483000;
+    }
+  }
+
+  .sakura-enhance-status:not(:empty) {
+    padding: 6px 0;
+    font-size: 13px;
+  }
+
+  // 站点重置了表单控件的 appearance；仅恢复增强播放器及跳过设置里的复选框。
+  #k-player-wrapper .k-settings-list input[type='checkbox'],
+  #k-autoseek-config input[type='checkbox'] {
+    appearance: auto;
+  }
+}

@@ -11,6 +11,7 @@
 - [Anime1](https://anime1.me)
 - [girigiri 爱](https://anime.girigirilove.com/)
 - [吐槽弹幕网](https://www.tucao.my/)
+- [樱之空动漫](https://skr.skr1.cc:666/)
 - [独立播放器](https://ironkinoko.github.io/agefans-enhance/)
 
 **请使用 <kbd>?</kbd> 键查看脚本信息与快捷键**

@@ -11,8 +11,12 @@ declare module '../../KPlayer' {
 }
 
 export class Shortcuts {
+  private unsubscribe: () => void
+
   constructor(private player: KPlayer) {
     player.shortcuts = this
+    this.updateTips()
+    this.unsubscribe = Shortcuts.keyBindings.subscribe(this.updateTips)
     window.addEventListener('keydown', this.handleKeyEvent, { capture: true })
     window.addEventListener('keyup', this.handleKeyEvent, { capture: true })
   }
@@ -47,45 +51,23 @@ export class Shortcuts {
     }
   }
 
+  // 扩展的隔离执行环境可能没有 CustomElementRegistry，不依赖自定义元素注册。
+  updateTips = () => {
+    this.player.$wrapper.find('k-shortcuts-tip[command]').each((_, el) => {
+      const command = el.getAttribute('command')!
+      const key = Shortcuts.keyBindings.getKeyBinding(command)?.key ?? ''
+      el.textContent = renderKey(key)
+    })
+  }
+
   destroy() {
+    this.unsubscribe()
     window.removeEventListener('keydown', this.handleKeyEvent, {
       capture: true,
     })
     window.removeEventListener('keyup', this.handleKeyEvent, { capture: true })
   }
 }
-
-customElements.define(
-  'k-shortcuts-tip',
-  class extends HTMLElement {
-    unsubscribe: () => void
-    node: HTMLSpanElement
-    constructor() {
-      super()
-
-      this.node = document.createElement('span')
-      const shadowRoot = this.attachShadow({ mode: 'open' })
-      shadowRoot.appendChild(this.node)
-
-      this.unsubscribe = Shortcuts.keyBindings.subscribe(() => {
-        this.renderKey()
-      })
-      this.renderKey()
-    }
-
-    renderKey() {
-      const command = this.getAttribute('command')!
-      const kb = Shortcuts.keyBindings.getKeyBinding(command)
-      if (kb) {
-        this.node.textContent = renderKey(kb.key)
-      }
-    }
-
-    disconnectedCallback() {
-      this.unsubscribe()
-    }
-  }
-)
 
 export function setup(player: KPlayer) {
   new Shortcuts(player)

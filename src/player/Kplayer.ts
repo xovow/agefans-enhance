@@ -1,4 +1,4 @@
-import Hls from 'hls.js'
+import Hls, { HlsConfig } from 'hls.js'
 import { debounce, throttle } from 'lodash-es'
 import Plyr from 'plyr'
 import { Message } from '../utils/message'
@@ -33,6 +33,7 @@ const MediaErrorMessage: Record<number, string> = {
 export interface KPlayerOpts extends Plyr.Options {
   video?: HTMLVideoElement
   eventToParentWindow?: boolean
+  hlsConfig?: Partial<HlsConfig>
   /** 宿主应用注入的外部信息，缺省时播放器退化为纯播放器 */
   context?: Partial<PlayerContext>
 }
@@ -43,6 +44,7 @@ type CustomEventMap =
   | 'enterwidescreen'
   | 'exitwidescreen'
   | 'skiperror'
+  | 'sourceerror'
   | 'enterpictureinpicture'
   | 'leavepictureinpicture'
 
@@ -208,7 +210,7 @@ export class KPlayer {
       session.removeItem(this.statusSessionKey)
       // 初始化的时候外部的on还没有注册完，所以需要晚一点执行
       setTimeout(() => {
-        this.toggleWidescreen(status)
+        if (!this.destroyed) this.toggleWidescreen(status)
       })
     }
   }
@@ -343,13 +345,16 @@ export class KPlayer {
             await this.plyr.play()
           } catch (error) {
           } finally {
-            if (this.media.paused) {
+            if (!this.destroyed && this.media.paused) {
               // autoplay fallback: listen any click to play
-              window.addEventListener(
+              this.bindEvent(
+                window,
                 'click',
                 () => {
                   setTimeout(() => {
-                    if (this.media.paused) this.plyr.play()
+                    if (!this.destroyed && this.media.paused) {
+                      void this.media.play().catch(() => {})
+                    }
                   }, 100)
                 },
                 { capture: true, once: true }
@@ -523,6 +528,7 @@ export class KPlayer {
         'enterwidescreen',
         'exitwidescreen',
         'skiperror',
+        'sourceerror',
         'enterpictureinpicture',
         'leavepictureinpicture',
       ].includes(event)
@@ -743,7 +749,7 @@ export class KPlayer {
   }
 
   set src(src: string) {
-    if (src.includes('.m3u8')) {
+    if (src.toLowerCase().includes('.m3u8')) {
       this.setM3u8(src)
     } else {
       this.setMp4(src)
@@ -758,8 +764,11 @@ export class KPlayer {
     this.beforeChangeSrc()
 
     if (Hls.isSupported()) {
-      const hls = new Hls()
+      const hls = new Hls(this.opts.hlsConfig)
       this.hls = hls
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (data.fatal) this.trigger('sourceerror')
+      })
       hls.loadSource(src)
       hls.attachMedia(this.media)
     } else if (this.media.canPlayType('application/vnd.apple.mpegurl')) {
@@ -797,7 +806,7 @@ export class KPlayer {
     } catch (error) {}
 
     try {
-      this.plyr.fullscreen.exit()
+      if (this.plyr.fullscreen.active) this.plyr.fullscreen.exit()
     } catch (error) {}
 
     this.destroyList.forEach((dispose) => dispose())

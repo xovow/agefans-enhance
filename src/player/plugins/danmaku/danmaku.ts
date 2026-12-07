@@ -97,6 +97,7 @@ class DanmakuPlugin {
     this.player.$videoWrapper.append(this.elements.$danmakuContainer)
     this.elements.$danmaku.insertBefore(player.$searchActions)
     this.elements.$danmaku.before(this.elements.$danmakuSwitch)
+    player.shortcuts.updateTips()
 
     let defaultSearchName =
       storageAnimeName(videoInfo.rawName) || videoInfo.name
@@ -238,9 +239,24 @@ class DanmakuPlugin {
     return ret
   }
 
+  private commentRequest = 0
+
   loadEpisode = async (episodeId: string) => {
+    const request = ++this.commentRequest
+    const isCurrent = () =>
+      request === this.commentRequest && this.player.$wrapper[0]?.isConnected
     this.stop()
-    this.state.comments = await getComments(episodeId)
+    try {
+      const comments = await getComments(episodeId)
+      if (!isCurrent()) return
+      this.state.comments = comments
+    } catch (error) {
+      if (isCurrent()) {
+        console.error('[agefans-enhance] 获取弹幕失败', error)
+        this.messageLog('弹幕加载失败，请稍后重试')
+      }
+      return
+    }
     this.state.syncDiff = 0
     this.state.state = RunState.getComments
     this.start()
@@ -488,11 +504,28 @@ class DanmakuPlugin {
     resizeOb.observe(this.elements.$danmakuContainer[0])
 
     const mutationOb = new MutationObserver(async () => {
-      Object.assign(
-        this.state.videoInfo,
-        await this.player.context.getCurrentVideoNameAndEpisode()
-      )
-      this.state.state = RunState.searchedAnimes
+      const info = await this.player.context.getCurrentVideoNameAndEpisode()
+      if (!info || !this.player.$wrapper[0]?.isConnected) return
+      const { rawName, episode } = this.state.videoInfo
+      const episodeChanged =
+        info.rawName !== rawName || info.episode !== episode
+      const hasAnime = !!this.elements.$animes.val()
+      if (!episodeChanged && !hasAnime) return
+
+      if (episodeChanged) {
+        // 同一个 video 换集时丢弃仍在请求的旧弹幕。
+        ++this.commentRequest
+        this.stop()
+        this.state.comments = []
+        this.state.syncDiff = 0
+        this.elements.$openDanmakuList.find('[data-id="count"]').text('')
+        this.elements.$pbp.find('path').removeAttr('d')
+      }
+      this.state.videoInfo = info
+      // 同集换源仍需重载弹幕，不沿用上一线路的时间偏移。
+      this.state.state = hasAnime
+        ? RunState.searchedAnimes
+        : RunState.unSearched
       this.autoStart()
     })
 
