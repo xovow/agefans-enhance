@@ -112,7 +112,28 @@ aria-hidden="true"
 
 `
 
-$('body').append(icons)
+const appendIcons = () => {
+  if (!document.body) return
+  if (
+    document.getElementById('plyr__next') &&
+    document.getElementById('plyr__widescreen')
+  ) {
+    return
+  }
+  $('body').append(icons)
+}
+
+if (document.readyState !== 'loading') {
+  appendIcons()
+} else {
+  window.addEventListener(
+    'DOMContentLoaded',
+    () => {
+      window.setTimeout(appendIcons, 0)
+    },
+    { once: true }
+  )
+}
 
 export const loadingHTML = `
 <div id="k-player-loading" style="display: none">

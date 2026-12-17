@@ -1,6 +1,7 @@
 import './_iframe_player_parser'
 
 import './agefans'
+import './fsdm'
 import './bimiacg'
 import './cycanime'
 import './xfani'

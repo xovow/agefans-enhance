@@ -147,8 +147,21 @@ class Runtime {
     if (!info?.name) return []
     let name = info.name
 
+    let topRegister: RegisteredItem | undefined
+    if (isInIframe) {
+      const topHref = await this.getTopLocationHref()
+      try {
+        topRegister = this.getRegisterByOrigin(new URL(topHref).origin)
+      } catch {}
+    }
+
     return searchs
-      .filter((search) => search !== register.search && search.search)
+      .filter(
+        (search) =>
+          search !== register.search &&
+          search !== topRegister?.search &&
+          search.search
+      )
       .map((search) => ({
         name: search.name,
         search: () => {
@@ -184,6 +197,10 @@ class Runtime {
       episode
 
     return { name, rawName, episode }
+  }
+
+  private getRegisterByOrigin(origin: string) {
+    return this.list.find(({ domains }) => domains.some(createTest(origin)))
   }
 
   private getActiveRegister() {
@@ -231,8 +248,12 @@ class Runtime {
 
   run() {
     const register = this.getActiveRegister()
+    let initialized = false
 
     const init = () => {
+      if (initialized) return
+      initialized = true
+
       let disposeList = this.runActiveOpts(true)
 
       if (register.spa) {
@@ -247,7 +268,13 @@ class Runtime {
     if (document.readyState !== 'loading') {
       init()
     } else {
-      window.addEventListener('DOMContentLoaded', init)
+      window.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          window.setTimeout(init, 0)
+        },
+        { once: true }
+      )
     }
   }
 }

@@ -6,6 +6,11 @@
 // @description  #description#
 // @author       IronKinoko
 // @include      https://www.age.tv/*
+// @include      https://www.fsdm*.com/*
+// @include      https://fsdm*.com/*
+// @include      https://ym.xn--yvs369f.icu/*
+// @include      https://ym.bjdaile.fun/*
+// @include      https://api.bytegooty.com/*
 // @include      https://www.agefans.*
 // @include      https://www.agedm.*
 // @include      http*://www.bimiacg*.net*
@@ -26,7 +31,7 @@
 // @include      https://giri.moemoekyu.com/*
 // @include      https://www.tucao.my/*
 // @include      https://ironkinoko.github.io/agefans-enhance/*
-// @run-at       document-end
+// @run-at       document-start
 // @require      https://unpkg.com/jquery@3.6.0/dist/jquery.min.js
 // @require      https://unpkg.com/plyr@3.6.4/dist/plyr.min.js
 // @require      https://unpkg.com/hls.js@1.6.15/dist/hls.min.js
@@ -37,6 +42,7 @@
 // @grant        GM_deleteValue
 // @grant        GM_xmlhttpRequest
 // @grant        GM_registerMenuCommand
+// @grant        unsafeWindow
 // @connect      dandanplay.net
 // @license      MIT
 // @downloadURL  https://github.com/IronKinoko/agefans-enhance/raw/gh-pages/index.user.js
